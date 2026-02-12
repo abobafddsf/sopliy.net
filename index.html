@@ -1,0 +1,297 @@
+import React, { useState, useEffect } from 'react';
+import { 
+  Shield, Zap, User, CreditCard, ChevronRight, 
+  HardDrive, Globe, Info, Activity, Crown, 
+  Clock, ArrowUpRight, Wallet
+} from 'lucide-react';
+
+// Тарифы из бота
+const PLANS_LIMITED = {
+  "7": [69, "7 дней", 20],
+  "10": [89, "10 дней", 30],
+  "30": [200, "1 месяц", 70],
+  "90": [579, "3 месяца", 210],
+  "180": [1099, "6 месяцев", 420],
+  "365": [1999, "1 год", 840]
+};
+
+const PLANS_UNLIMITED = {
+  "un_30": [400, "1 месяц", 0],
+  "un_90": [1100, "3 месяца", 0],
+  "un_180": [2000, "6 месяцев", 0],
+  "un_365": [3800, "1 год", 0]
+};
+
+const PRICE_PER_GB = 5;
+
+const App = () => {
+  const [activeTab, setActiveTab] = useState('shop');
+  const [view, setView] = useState('categories');
+  const [gigabytes, setGigabytes] = useState(10); 
+  const [user, setUser] = useState({
+    id: '...',
+    username: 'Пользователь',
+    balance: 0,
+  });
+
+  useEffect(() => {
+    if (window.Telegram?.WebApp) {
+      const tg = window.Telegram.WebApp;
+      tg.backgroundColor = '#0a0b10';
+      tg.headerColor = '#0a0b10';
+      tg.expand();
+      if (tg.initDataUnsafe?.user) {
+        setUser(prev => ({
+          ...prev,
+          id: tg.initDataUnsafe.user.id,
+          username: tg.initDataUnsafe.user.username || tg.initDataUnsafe.user.first_name
+        }));
+      }
+    }
+  }, []);
+
+  const handlePayment = (amount, description) => {
+    if (window.Telegram?.WebApp) {
+      window.Telegram.WebApp.HapticFeedback.notificationOccurred('success');
+      window.Telegram.WebApp.showConfirm(`Подтвердить оплату: ${description} за ${amount}₽?`);
+    }
+  };
+
+  const NavButton = ({ id, icon: Icon, label }) => (
+    <button 
+      onClick={() => { setActiveTab(id); setView('categories'); }}
+      className={`flex flex-col items-center justify-center w-20 py-2 rounded-2xl transition-all duration-300 ${
+        activeTab === id 
+        ? 'bg-blue-600/20 text-blue-400 scale-110' 
+        : 'text-gray-500 hover:text-gray-400'
+      }`}
+    >
+      <Icon size={24} strokeWidth={activeTab === id ? 2.5 : 2} />
+      <span className="text-[10px] mt-1 font-bold uppercase tracking-widest">{label}</span>
+    </button>
+  );
+
+  return (
+    <div className="min-h-screen bg-[#0a0b10] text-gray-100 font-sans pb-24 select-none">
+      
+      {/* Шапка профиля */}
+      <div className="p-6">
+        <div className="relative overflow-hidden bg-gradient-to-br from-[#161b2c] to-[#0d1117] p-5 rounded-[2.5rem] border border-white/5 shadow-2xl">
+          <div className="absolute top-0 right-0 w-32 h-32 bg-blue-600/10 blur-[50px] rounded-full"></div>
+          <div className="relative z-10 flex justify-between items-center">
+            <div className="flex items-center gap-4">
+              <div className="relative">
+                <div className="w-12 h-12 bg-gradient-to-tr from-blue-600 to-indigo-400 rounded-2xl rotate-3 flex items-center justify-center shadow-lg shadow-blue-900/20">
+                  <User size={24} className="text-white -rotate-3" />
+                </div>
+                <div className="absolute -bottom-1 -right-1 w-4 h-4 bg-green-500 border-2 border-[#0d1117] rounded-full"></div>
+              </div>
+              <div>
+                <h2 className="text-lg font-black tracking-tight">{user.username}</h2>
+                <div className="flex items-center gap-1.5 text-gray-500 text-xs">
+                  <Activity size={12} className="text-blue-500" />
+                  <span>ID: {user.id}</span>
+                </div>
+              </div>
+            </div>
+            <div className="text-right">
+              <p className="text-[10px] text-gray-500 uppercase font-bold tracking-tighter">Баланс</p>
+              <p className="text-xl font-black text-blue-400">{user.balance} ₽</p>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <main className="px-6">
+        {activeTab === 'shop' && (
+          <div className="animate-in fade-in slide-in-from-bottom-4 duration-500">
+            {view === 'categories' && (
+              <div className="space-y-4">
+                <h3 className="text-sm font-bold text-gray-500 uppercase tracking-[0.2em] mb-4">Магазин доступа</h3>
+                
+                {[
+                  { id: 'limited', title: 'Смарт Тарифы', sub: 'Лимит ГБ + Экономия', icon: Zap, color: 'from-blue-500/20 to-cyan-500/5', border: 'border-blue-500/20' },
+                  { id: 'unlimited', title: 'Ultra Безлимит', sub: 'Без ограничений 24/7', icon: Crown, color: 'from-purple-500/20 to-pink-500/5', border: 'border-purple-500/20' },
+                  { id: 'custom', title: 'Конструктор', sub: 'Настройте ГБ под себя', icon: HardDrive, color: 'from-orange-500/20 to-yellow-500/5', border: 'border-orange-500/20' }
+                ].map((cat) => (
+                  <div 
+                    key={cat.id}
+                    onClick={() => setView(cat.id)}
+                    className={`relative group overflow-hidden bg-gradient-to-r ${cat.color} p-6 rounded-[2.2rem] border ${cat.border} transition-all active:scale-[0.98] cursor-pointer`}
+                  >
+                    <div className="flex justify-between items-center">
+                      <div className="flex items-center gap-5">
+                        <div className="p-3 bg-white/5 rounded-2xl group-hover:scale-110 transition-transform">
+                          <cat.icon size={28} className="text-white opacity-80" />
+                        </div>
+                        <div>
+                          <h4 className="text-lg font-bold">{cat.title}</h4>
+                          <p className="text-xs text-gray-400">{cat.sub}</p>
+                        </div>
+                      </div>
+                      <ChevronRight className="text-white/20" />
+                    </div>
+                  </div>
+                ))}
+              </div>
+            )}
+
+            {(view === 'limited' || view === 'unlimited') && (
+              <div className="space-y-3 pb-4">
+                <div className="flex items-center justify-between mb-4">
+                  <button onClick={() => setView('categories')} className="text-xs font-bold text-blue-400 bg-blue-400/10 px-4 py-2 rounded-full">
+                    ← НАЗАД
+                  </button>
+                  <span className="text-[10px] font-black text-gray-600 uppercase tracking-widest">
+                    {view === 'limited' ? 'Smart List' : 'VIP Infinity'}
+                  </span>
+                </div>
+                
+                {Object.entries(view === 'limited' ? PLANS_LIMITED : PLANS_UNLIMITED).map(([id, [price, name, gb]]) => (
+                  <div 
+                    key={id}
+                    onClick={() => handlePayment(price, name)}
+                    className="flex items-center justify-between bg-white/5 p-4 rounded-2xl border border-white/5 hover:border-blue-500/30 transition-all active:bg-blue-500/10 cursor-pointer"
+                  >
+                    <div className="flex items-center gap-4">
+                      <div className="w-10 h-10 rounded-xl bg-white/5 flex items-center justify-center">
+                        {gb > 0 ? <Clock size={18} className="text-blue-400" /> : <Crown size={18} className="text-purple-400" />}
+                      </div>
+                      <div>
+                        <p className="font-bold">{name}</p>
+                        <p className="text-[10px] text-gray-500 uppercase">{gb > 0 ? `${gb} ГБ трафика` : 'Полный безлимит'}</p>
+                      </div>
+                    </div>
+                    <div className="text-right">
+                      <p className="text-lg font-black text-blue-400">{price}₽</p>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            )}
+
+            {view === 'custom' && (
+              <div className="space-y-6 animate-in zoom-in-95 duration-300">
+                <button onClick={() => setView('categories')} className="text-xs font-bold text-orange-400 bg-orange-400/10 px-4 py-2 rounded-full">
+                  ← НАЗАД
+                </button>
+                <div className="bg-[#161b2c] p-8 rounded-[2.5rem] border border-orange-500/10 text-center relative overflow-hidden shadow-2xl">
+                  <div className="absolute top-0 left-0 w-full h-1 bg-gradient-to-r from-transparent via-orange-500 to-transparent opacity-40"></div>
+                  <HardDrive size={48} className="mx-auto text-orange-400 mb-4 opacity-70" />
+                  <h3 className="text-xl font-black mb-1">Свой объем</h3>
+                  <p className="text-xs text-gray-500 mb-8 uppercase tracking-widest">Минимум 1 ГБ • Максимум 500 ГБ</p>
+                  
+                  <div className="mb-10">
+                    <div className="text-6xl font-black text-white mb-2 flex items-baseline justify-center gap-1">
+                      {gigabytes}
+                      <span className="text-xl text-orange-500 font-bold uppercase">ГБ</span>
+                    </div>
+                    <div className="text-sm font-bold text-gray-400 bg-black/20 inline-block px-5 py-2 rounded-full border border-white/5">
+                      Итого: <span className="text-orange-400 font-black">{gigabytes * PRICE_PER_GB} ₽</span>
+                    </div>
+                  </div>
+
+                  <div className="relative px-2">
+                    <input 
+                      type="range" 
+                      min="1" 
+                      max="500" 
+                      step="1"
+                      value={gigabytes} 
+                      onChange={(e) => setGigabytes(parseInt(e.target.value))}
+                      className="w-full h-2 bg-gray-800 rounded-lg appearance-none cursor-pointer accent-orange-500 mb-6"
+                    />
+                    <div className="flex justify-between text-[10px] font-bold text-gray-500 uppercase px-1">
+                      <span>1 ГБ</span>
+                      <span className="text-orange-500/50">250 ГБ</span>
+                      <span>500 ГБ</span>
+                    </div>
+                  </div>
+
+                  <button 
+                    onClick={() => handlePayment(gigabytes * PRICE_PER_GB, `Конструктор ${gigabytes} ГБ`)}
+                    className="w-full mt-10 bg-gradient-to-r from-orange-600 to-orange-400 py-4 rounded-2xl font-black text-sm uppercase tracking-[0.2em] shadow-lg shadow-orange-900/40 active:scale-95 transition-transform"
+                  >
+                    Активировать
+                  </button>
+                </div>
+                
+                <div className="bg-orange-500/5 border border-orange-500/10 p-4 rounded-2xl text-center">
+                  <p className="text-[10px] text-orange-400/80 uppercase font-bold tracking-widest">
+                    Фиксированная цена: {PRICE_PER_GB}₽ за каждый 1 ГБ
+                  </p>
+                </div>
+              </div>
+            )}
+          </div>
+        )}
+
+        {activeTab === 'profile' && (
+          <div className="animate-in fade-in slide-in-from-bottom-4 duration-500 space-y-4">
+             <div className="bg-white/5 p-6 rounded-[2.5rem] border border-white/5">
+                <div className="flex justify-between items-center mb-6">
+                  <h3 className="font-black text-sm uppercase tracking-widest text-gray-500">Ваши ключи</h3>
+                  <div className="px-2 py-1 bg-green-500/10 rounded text-[10px] text-green-400 font-bold">ONLINE</div>
+                </div>
+                
+                <div className="bg-[#0a0b10] p-4 rounded-2xl border border-white/5 space-y-3">
+                  <div className="flex justify-between items-start">
+                    <div className="flex gap-3">
+                      <div className="w-8 h-8 rounded-lg bg-blue-500/20 flex items-center justify-center text-blue-400">
+                        <Globe size={16} />
+                      </div>
+                      <div>
+                        <p className="text-sm font-bold">Netherlands #1</p>
+                        <p className="text-[10px] text-gray-500 italic">VLESS + Reality</p>
+                      </div>
+                    </div>
+                    <div className="text-right">
+                      <p className="text-xs font-bold text-blue-400">Активен</p>
+                      <p className="text-[10px] text-gray-500">до 12.03.2024</p>
+                    </div>
+                  </div>
+                  <div className="w-full h-1.5 bg-gray-800 rounded-full overflow-hidden">
+                    <div className="w-[65%] h-full bg-blue-500 shadow-[0_0_10px_rgba(59,130,246,0.6)]"></div>
+                  </div>
+                  <div className="flex justify-between text-[10px] font-bold text-gray-500 uppercase tracking-tighter">
+                    <span>Трафик: 45.2 ГБ</span>
+                    <span>Лимит: 70 ГБ</span>
+                  </div>
+                </div>
+
+                <button 
+                  onClick={() => handlePayment(500, "Пополнение")}
+                  className="w-full mt-6 bg-white/5 border border-white/10 py-4 rounded-2xl flex items-center justify-center gap-3 hover:bg-white/10 transition-all active:scale-95"
+                >
+                  <Wallet size={18} className="text-blue-400" />
+                  <span className="text-xs font-black uppercase tracking-widest">Пополнить баланс</span>
+                </button>
+             </div>
+
+             <div className="grid grid-cols-2 gap-3">
+                <div className="bg-white/5 p-5 rounded-2xl border border-white/5 flex flex-col gap-2 cursor-pointer active:bg-white/10 transition-colors">
+                  <Info size={20} className="text-gray-500" />
+                  <span className="text-[10px] font-bold text-gray-400 uppercase leading-tight">Инструкции</span>
+                </div>
+                <div className="bg-white/5 p-5 rounded-2xl border border-white/5 flex flex-col gap-2 cursor-pointer active:bg-white/10 transition-colors">
+                  <ArrowUpRight size={20} className="text-gray-500" />
+                  <span className="text-[10px] font-bold text-gray-400 uppercase leading-tight">Поддержка</span>
+                </div>
+             </div>
+          </div>
+        )}
+      </main>
+
+      {/* Навигация */}
+      <div className="fixed bottom-6 left-6 right-6 z-50">
+        <nav className="bg-[#161b2c]/90 backdrop-blur-2xl border border-white/10 rounded-[2.5rem] p-2 flex justify-around items-center shadow-2xl">
+          <NavButton id="shop" icon={Zap} label="Магазин" />
+          <div className="w-[1px] h-8 bg-white/5"></div>
+          <NavButton id="profile" icon={Shield} label="Кабинет" />
+        </nav>
+      </div>
+    </div>
+  );
+};
+
+export default App;
